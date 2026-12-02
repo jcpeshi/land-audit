@@ -1,0 +1,10 @@
+{
+  "appId": "com.land.discrepancy",
+  "appName": "Land Discrepancy App",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-SERVER-URL-HERE",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}

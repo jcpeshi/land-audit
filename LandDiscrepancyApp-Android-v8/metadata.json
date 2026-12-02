@@ -1,0 +1,6 @@
+{
+  "name": "Land Discrepancy App",
+  "description": "A comprehensive land revenue audit and discrepancy reconciliation app that analyzes Adangal (PahaniResult), DLR_Report data, and GIS SHP layers (CPG, DBF, PRJ, QMD, SHP, SHX) on an interactive Google Satellite GIS basemap, highlighting Poramboke LPM areas in pink with black parcel boundaries, calculating gross LPM and dissolved SHP areas, and detecting extent variances and spatial topology defects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
