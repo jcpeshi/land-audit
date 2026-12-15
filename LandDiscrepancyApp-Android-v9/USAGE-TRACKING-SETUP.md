@@ -20,7 +20,7 @@ Edit `desktop/tracking-config.json`:
 
 ```json
 {
-  "endpoint": "https://script.google.com/macros/s/XXXXXXXX/exec",
+  "endpoint": "https://script.google.com/macros/s/AKfycbxUjL1dLJXx7oT5-LzPTk2aaEtQEvp2lU5rhajTwmA/dev",
   "token": ""
 }
 ```
