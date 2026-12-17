@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import { LandRecord } from '../types';
 import { parseNumber, isDeletedByOfficerRemark } from './reconciler';
+import { saveReportFile } from './downloadFile';
 
 // Fuzzy header matcher
 function findHeaderIndex(headers: string[], possibleNames: string[]): number {
@@ -708,93 +709,48 @@ export function parseExcelFile(
 /**
  * Downloads a list of Reconciled Records as a CSV or Excel-compatible format.
  */
-export function exportToCSV(data: any[], fileName: string) {
-  if (data.length === 0) return;
+export async function exportToCSV(
+  data: any[],
+  fileName: string
+): Promise<void> {
 
-  const headers = Object.keys(data[0]).filter(k => !k.startsWith('_'));
+  if (data.length === 0) {
+    alert('No records available for export.');
+    return;
+  }
+
+  const headers = Object.keys(data[0])
+    .filter(k => !k.startsWith('_'));
+
   const csvRows = [headers.join(',')];
 
   data.forEach(row => {
     const values = headers.map(header => {
       const val = row[header];
-      const escaped = String(val === null || val === undefined ? '' : val)
+
+      const escaped = String(
+        val === null || val === undefined ? '' : val
+      )
         .replace(/"/g, '""')
         .trim();
+
       return `"${escaped}"`;
     });
+
     csvRows.push(values.join(','));
   });
 
-  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `${fileName}.csv`);
-  link.style.visibility = 'hidden';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
+  const blob = new Blob(
+    ['\uFEFF' + csvRows.join('\n')],
+    { type: 'text/csv;charset=utf-8;' }
+  );
 
-/**
- * Calculates optimal column widths for Excel sheets, ensuring proper readability
- * without clipped text or numeric "###" overflow.
- */
-function calculateColumnWidths(data: any[], headers?: string[]): { wch: number }[] {
-  if (!data || data.length === 0) return [];
+  const safeName = fileName.endsWith('.csv')
+    ? fileName
+    : `${fileName}.csv`;
 
-  const allHeaders = headers && headers.length > 0 
-    ? headers 
-    : Object.keys(data[0] || {}).filter(k => !k.startsWith('_'));
-  
-  if (allHeaders.length === 0) return [];
-
-  // Minimum column width based on field context
-  const getMinColWidth = (header: string): number => {
-    const h = header.toLowerCase();
-    if (h.includes('pattadar') || h.includes('enjoyer') || h.includes('owner') || h.includes('name')) return 26;
-    if (h.includes('description') || h.includes('remedy') || h.includes('explanation') || h.includes('source') || h.includes('remarks')) return 36;
-    if (h.includes('broad') || h.includes('sub-category') || h.includes('nature') || h.includes('classification')) return 22;
-    if (h.includes('aadhaar') || h.includes('mobile') || h.includes('address') || h.includes('relation')) return 22;
-    if (h.includes('survey') || h.includes('sy.no') || h.includes('lpm') || h.includes('khata')) return 16;
-    if (h.includes('extent') || h.includes('acreage') || h.includes('variance') || h.includes('sum') || h.includes('variation') || h.includes('total')) return 16;
-    if (h.includes('status') || h.includes('rule') || h.includes('joint') || h.includes('context')) return 18;
-    return 14;
-  };
-
-  const widths: number[] = allHeaders.map(h => Math.max(h.length, getMinColWidth(h)));
-
-  // Sample rows (up to 150 rows per sheet for high speed and accuracy)
-  const sampleSize = Math.min(data.length, 150);
-  for (let r = 0; r < sampleSize; r++) {
-    const row = data[r];
-    if (!row) continue;
-    allHeaders.forEach((h, colIdx) => {
-      const val = row[h];
-      if (val !== undefined && val !== null) {
-        let str = String(val);
-        // If formula cell with precomputed value format '=...||value'
-        if (str.includes('||')) {
-          str = str.split('||')[1] || '';
-        }
-        const len = str.length;
-        if (len > widths[colIdx]) {
-          widths[colIdx] = len;
-        }
-      }
-    });
-  }
-
-  // Final column width formatting: minimum 14, padded +4, capped at 65
-  return widths.map(w => ({
-    wch: Math.min(Math.max(w + 4, 14), 65)
-  }));
-}
-
-/**
- * Generates an Excel (.xlsx) file Blob containing multiple sheets with auto-fitted columns and formula parsing.
- */
-export async function generateMultiSheetWorkbookBlob(
+  await saveReportFile(blob, safeName);
+}export async function generateMultiSheetWorkbookBlob(
   sheets: { 
     name: string; 
     headers?: string[]; 
